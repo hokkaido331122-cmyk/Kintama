@@ -1,0 +1,683 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+  :root{
+    --bg: #171b22;
+    --surface: #232935;
+    --surface-2: #2b3240;
+    --paper: #ece7d8;
+    --paper-dim: #b9b3a1;
+    --amber: #e8a33d;
+    --hanko: #c1443d;
+    --teal: #5b8a72;
+    --line: rgba(236,231,216,0.10);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:transparent;color:var(--paper);}
+  body{
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{
+    max-width:460px;
+    margin:0 auto;
+    padding:18px 16px 60px;
+    background:var(--bg);
+    min-height:100%;
+  }
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:.18em;
+    color:var(--amber);
+    font-weight:500;
+    margin:0 0 2px;
+  }
+  h1.title{
+    font-family:'Shippori Mincho', serif;
+    font-size:26px;
+    font-weight:700;
+    margin:0 0 2px;
+    color:var(--paper);
+  }
+  .subtitle{
+    font-size:12.5px;
+    color:var(--paper-dim);
+    margin:0 0 18px;
+  }
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px;
+    margin-bottom:14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    left:0; top:0; bottom:0;
+    width:3px;
+  }
+  .card.timer::before{background:var(--amber);}
+  .card.stats::before{background:var(--hanko);}
+  .card.review::before{background:var(--teal);}
+  .card.history::before{background:var(--paper-dim);}
+
+  .card-label{
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--paper-dim);
+    margin:0 0 12px;
+    text-transform:uppercase;
+  }
+
+  /* Timer */
+  .timer-wrap{display:flex; flex-direction:column; align-items:center; gap:14px;}
+  .timer-ring{
+    width:170px; height:170px;
+    border-radius:50%;
+    border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    flex-direction:column;
+    cursor:pointer;
+    transition:border-color .25s, box-shadow .25s;
+    user-select:none;
+  }
+  .timer-ring.running{
+    border-color:var(--amber);
+    box-shadow:0 0 0 6px rgba(232,163,61,0.08);
+  }
+  .timer-display{
+    font-family:'Shippori Mincho', serif;
+    font-size:34px;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:.02em;
+  }
+  .timer-hint{
+    font-size:11.5px;
+    color:var(--paper-dim);
+    margin-top:6px;
+  }
+  .today-total{
+    font-size:12.5px;
+    color:var(--paper-dim);
+    text-align:center;
+  }
+  .today-total b{color:var(--amber); font-weight:700;}
+
+  .memo-capture{
+    width:100%;
+    display:none;
+    flex-direction:column;
+    gap:8px;
+    margin-top:4px;
+  }
+  .memo-capture.show{display:flex;}
+  input[type="text"], input[type="number"]{
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:8px;
+    color:var(--paper);
+    padding:10px 12px;
+    font-size:14px;
+    font-family:inherit;
+    width:100%;
+  }
+  input::placeholder{color:var(--paper-dim); opacity:.7;}
+  input:focus{outline:none; border-color:var(--amber);}
+
+  .btn{
+    border:none;
+    border-radius:8px;
+    padding:10px 14px;
+    font-size:13.5px;
+    font-weight:600;
+    font-family:inherit;
+    cursor:pointer;
+    transition:opacity .15s, transform .1s;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{background:var(--amber); color:#1c1408;}
+  .btn-ghost{background:transparent; color:var(--paper-dim); border:1px solid var(--line);}
+  .btn-row{display:flex; gap:8px;}
+  .btn-row .btn{flex:1;}
+
+  /* Manual add toggle */
+  .manual-toggle{
+    text-align:center;
+    font-size:12.5px;
+    color:var(--paper-dim);
+    text-decoration:underline;
+    cursor:pointer;
+    margin-top:2px;
+  }
+  .manual-panel{
+    display:none;
+    margin-top:12px;
+    padding-top:12px;
+    border-top:1px dashed var(--line);
+    flex-direction:column;
+    gap:8px;
+  }
+  .manual-panel.show{display:flex;}
+  .time-inputs{display:flex; gap:8px;}
+  .time-inputs input{width:70px; text-align:center;}
+  .time-inputs .unit{font-size:12px; color:var(--paper-dim); align-self:center;}
+
+  /* Stats card */
+  .stat-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .stat-box{
+    background:var(--surface-2);
+    border-radius:10px;
+    padding:12px 10px;
+    text-align:center;
+  }
+  .stat-num{
+    font-family:'Shippori Mincho', serif;
+    font-size:22px;
+    font-weight:700;
+    color:var(--paper);
+  }
+  .stat-num small{font-size:12px; font-weight:400; color:var(--paper-dim);}
+  .stat-cap{font-size:10.5px; color:var(--paper-dim); margin-top:2px;}
+
+  .tally-wrap{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:wrap;
+    padding-top:8px;
+    border-top:1px solid var(--line);
+  }
+  .tally-label{font-size:11px; color:var(--paper-dim); width:100%; margin-bottom:6px;}
+  .tally-char{position:relative; width:30px; height:34px;}
+  .tally-char svg{width:100%; height:100%;}
+  .tally-gray{opacity:.28;}
+
+  /* Review */
+  .review-col-label{
+    font-size:12px;
+    font-weight:700;
+    margin:14px 0 8px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .review-col-label:first-child{margin-top:0;}
+  .dot{width:7px; height:7px; border-radius:50%; display:inline-block;}
+  .dot.good{background:var(--teal);}
+  .dot.bad{background:var(--hanko);}
+  ul.review-list{
+    margin:0; padding:0 0 0 4px;
+    list-style:none;
+  }
+  ul.review-list li{
+    font-size:13px;
+    line-height:1.6;
+    color:var(--paper);
+    padding:6px 0 6px 14px;
+    border-left:2px solid var(--line);
+    margin-bottom:4px;
+  }
+  ul.review-list li.good{border-left-color:var(--teal);}
+  ul.review-list li.bad{border-left-color:var(--hanko);}
+  .review-empty{font-size:12.5px; color:var(--paper-dim);}
+
+  /* History */
+  .hist-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    padding:9px 0;
+    border-bottom:1px solid var(--line);
+    gap:10px;
+  }
+  .hist-item:last-child{border-bottom:none;}
+  .hist-date{font-size:11px; color:var(--paper-dim); white-space:nowrap; min-width:66px;}
+  .hist-body{flex:1; font-size:13px;}
+  .hist-min{color:var(--amber); font-weight:700;}
+  .hist-memo{color:var(--paper-dim); font-size:12px; margin-top:1px;}
+  .hist-del{
+    background:none; border:none; color:var(--paper-dim);
+    cursor:pointer; font-size:14px; padding:2px 4px;
+  }
+  .hist-empty{font-size:12.5px; color:var(--paper-dim); text-align:center; padding:10px 0;}
+</style>
+
+<div id="app">
+  <p class="eyebrow">STUDY LEDGER</p>
+  <h1 class="title">サボれない帳</h1>
+  <p class="subtitle" id="todayDate">続ける、ための記録帳</p>
+
+  <!-- Timer Card -->
+  <div class="card timer">
+    <p class="card-label">今すぐ記録</p>
+    <div class="timer-wrap">
+      <div class="timer-ring" id="timerRing">
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        <div class="timer-hint" id="timerHint">タップして開始</div>
+      </div>
+      <div class="today-total">本日の合計: <b id="todayTotal">0分</b></div>
+
+      <div class="memo-capture" id="memoCapture">
+        <input type="text" id="memoInput" placeholder="なにを勉強した？(任意)" maxlength="80">
+        <div class="btn-row">
+          <button class="btn btn-primary" id="saveMemoBtn">保存する</button>
+          <button class="btn btn-ghost" id="cancelMemoBtn">破棄</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="manual-toggle" id="manualToggle">＋ 手動で時間を記録する</div>
+    <div class="manual-panel" id="manualPanel">
+      <div class="time-inputs">
+        <input type="number" id="manualHour" min="0" max="23" placeholder="0">
+        <span class="unit">時間</span>
+        <input type="number" id="manualMin" min="0" max="59" placeholder="30">
+        <span class="unit">分</span>
+      </div>
+      <input type="text" id="manualMemo" placeholder="なにを勉強した？(任意)" maxlength="80">
+      <button class="btn btn-primary" id="manualAddBtn">追加する</button>
+    </div>
+  </div>
+
+  <!-- Monthly Stats -->
+  <div class="card stats">
+    <p class="card-label" id="monthLabel">今月のまとめ</p>
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-num" id="statTotal">0<small>時間</small></div>
+        <div class="stat-cap">延べ学習時間</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statAvgDay">0<small>分</small></div>
+        <div class="stat-cap">1日あたり平均</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statAvgStudyDay">0<small>分</small></div>
+        <div class="stat-cap">学習した日の平均</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statDays">0<small>日</small></div>
+        <div class="stat-cap">学習した日数</div>
+      </div>
+    </div>
+    <div class="tally-wrap">
+      <div class="tally-label">正の字カウント（学習日数）</div>
+      <div id="tallyContainer" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+    </div>
+  </div>
+
+  <!-- Weekly Review -->
+  <div class="card review">
+    <p class="card-label">先週のふりかえり（直近7日 vs その前7日）</p>
+    <div class="review-col-label"><span class="dot good"></span>良かった点</div>
+    <ul class="review-list" id="goodList"></ul>
+    <div class="review-col-label"><span class="dot bad"></span>次に向けて</div>
+    <ul class="review-list" id="badList"></ul>
+  </div>
+
+  <!-- History -->
+  <div class="card history">
+    <p class="card-label">最近の記録</p>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  let sessions = [];
+  let running = false;
+  let timerStart = null;
+  let tickHandle = null;
+  let pendingMemoSeconds = 0;
+
+  const $ = (id) => document.getElementById(id);
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function todayISO(d){
+    const x = d || new Date();
+    return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+  }
+  function fmtHMS(totalSec){
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec%60;
+    return pad(h)+':'+pad(m)+':'+pad(s);
+  }
+  function fmtMinutes(min){
+    if(min < 60) return min+'分';
+    const h = Math.floor(min/60), m = min%60;
+    return m===0 ? h+'時間' : h+'時間'+m+'分';
+  }
+  function weekdayJa(d){
+    return ['日','月','火','水','木','金','土'][d.getDay()];
+  }
+
+  async function loadSessions(){
+    try{
+      const res = await window.storage.get('sessions', false);
+      return res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){
+      return [];
+    }
+  }
+  async function saveSessions(){
+    try{
+      await window.storage.set('sessions', JSON.stringify(sessions), false);
+    }catch(e){
+      console.error('storage save failed', e);
+    }
+  }
+
+  function addSession(minutes, memo, dateISOStr){
+    if(minutes <= 0) return;
+    sessions.push({
+      id: Date.now()+'_'+Math.random().toString(36).slice(2,7),
+      date: dateISOStr || todayISO(),
+      minutes: Math.round(minutes),
+      memo: (memo||'').trim(),
+      createdAt: new Date().toISOString()
+    });
+    saveSessions();
+    renderAll();
+  }
+
+  function deleteSession(id){
+    sessions = sessions.filter(s => s.id !== id);
+    saveSessions();
+    renderAll();
+  }
+
+  // ---------- Timer ----------
+  function startTimer(){
+    running = true;
+    timerStart = Date.now();
+    $('timerRing').classList.add('running');
+    $('timerHint').textContent = 'タップして終了';
+    $('memoCapture').classList.remove('show');
+    tickHandle = setInterval(updateTimerDisplay, 1000);
+    updateTimerDisplay();
+  }
+  function updateTimerDisplay(){
+    const sec = Math.floor((Date.now()-timerStart)/1000);
+    $('timerDisplay').textContent = fmtHMS(sec);
+  }
+  function stopTimer(){
+    running = false;
+    clearInterval(tickHandle);
+    const sec = Math.floor((Date.now()-timerStart)/1000);
+    pendingMemoSeconds = sec;
+    $('timerRing').classList.remove('running');
+    $('timerHint').textContent = 'タップして開始';
+    $('timerDisplay').textContent = '00:00:00';
+    if(sec >= 30){
+      $('memoCapture').classList.add('show');
+      $('memoInput').focus();
+    }
+  }
+
+  $('timerRing').addEventListener('click', function(){
+    if(running){ stopTimer(); } else { startTimer(); }
+  });
+  $('saveMemoBtn').addEventListener('click', function(){
+    const min = Math.max(1, Math.round(pendingMemoSeconds/60));
+    addSession(min, $('memoInput').value, todayISO());
+    $('memoInput').value = '';
+    $('memoCapture').classList.remove('show');
+  });
+  $('cancelMemoBtn').addEventListener('click', function(){
+    $('memoInput').value = '';
+    $('memoCapture').classList.remove('show');
+  });
+
+  // ---------- Manual add ----------
+  $('manualToggle').addEventListener('click', function(){
+    $('manualPanel').classList.toggle('show');
+  });
+  $('manualAddBtn').addEventListener('click', function(){
+    const h = parseInt($('manualHour').value || '0', 10);
+    const m = parseInt($('manualMin').value || '0', 10);
+    const total = (h*60)+m;
+    if(total <= 0){ return; }
+    addSession(total, $('manualMemo').value, todayISO());
+    $('manualHour').value = '';
+    $('manualMin').value = '';
+    $('manualMemo').value = '';
+    $('manualPanel').classList.remove('show');
+  });
+
+  // ---------- Stats ----------
+  function computeMonthStats(){
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth();
+    const daysInMonth = new Date(y, m+1, 0).getDate();
+    const dayOfMonth = now.getDate();
+
+    const monthSessions = sessions.filter(s=>{
+      const d = new Date(s.date+'T00:00:00');
+      return d.getFullYear()===y && d.getMonth()===m;
+    });
+    const totalMin = monthSessions.reduce((a,s)=>a+s.minutes,0);
+    const studyDaysSet = new Set(monthSessions.map(s=>s.date));
+    const studyDays = studyDaysSet.size;
+
+    const avgPerCalendarDay = dayOfMonth>0 ? Math.round(totalMin/dayOfMonth) : 0;
+    const avgPerStudyDay = studyDays>0 ? Math.round(totalMin/studyDays) : 0;
+
+    return { totalMin, studyDays, avgPerCalendarDay, avgPerStudyDay, daysInMonth, y, m };
+  }
+
+  function renderTally(studyDays){
+    const container = $('tallyContainer');
+    container.innerHTML = '';
+    const full = Math.floor(studyDays/5);
+    const rem = studyDays % 5;
+
+    function seiSVG(fillFraction, key){
+      // fillFraction: 0..1, portion revealed in hanko-red from left
+      const pct = Math.round((1-fillFraction)*100);
+      return '<div class="tally-char">' +
+        '<svg viewBox="0 0 30 34">' +
+          '<text x="15" y="27" text-anchor="middle" font-family="Shippori Mincho, serif" font-size="30" font-weight="700" fill="#b9b3a1" class="tally-gray">正</text>' +
+          '<g style="clip-path: inset(0 '+pct+'% 0 0);">' +
+            '<text x="15" y="27" text-anchor="middle" font-family="Shippori Mincho, serif" font-size="30" font-weight="700" fill="#c1443d">正</text>' +
+          '</g>' +
+        '</svg></div>';
+    }
+
+    for(let i=0;i<full;i++){
+      container.innerHTML += seiSVG(1);
+    }
+    if(rem>0){
+      container.innerHTML += seiSVG(rem/5);
+    }
+    if(full===0 && rem===0){
+      container.innerHTML = '<span style="font-size:12px;color:var(--paper-dim);">まだ記録がありません</span>';
+    }
+  }
+
+  function renderStats(){
+    const s = computeMonthStats();
+    $('monthLabel').textContent = (s.y)+'年'+(s.m+1)+'月のまとめ';
+    const hours = (s.totalMin/60);
+    $('statTotal').innerHTML = (hours>=10? Math.round(hours): Math.round(hours*10)/10) + '<small>時間</small>';
+    $('statAvgDay').innerHTML = s.avgPerCalendarDay + '<small>分</small>';
+    $('statAvgStudyDay').innerHTML = s.avgPerStudyDay + '<small>分</small>';
+    $('statDays').innerHTML = s.studyDays + '<small>日</small>';
+    renderTally(s.studyDays);
+  }
+
+  function renderTodayTotal(){
+    const t = todayISO();
+    const min = sessions.filter(s=>s.date===t).reduce((a,s)=>a+s.minutes,0);
+    $('todayTotal').textContent = fmtMinutes(min);
+  }
+
+  // ---------- Weekly review ----------
+  function dateNDaysAgo(n){
+    const d = new Date();
+    d.setDate(d.getDate()-n);
+    d.setHours(0,0,0,0);
+    return d;
+  }
+  function inRange(dateStr, startDate, endDateExclusive){
+    const d = new Date(dateStr+'T00:00:00');
+    return d >= startDate && d < endDateExclusive;
+  }
+
+  function windowStats(startDate, endDateExclusive){
+    const list = sessions.filter(s=>inRange(s.date, startDate, endDateExclusive));
+    const totalMin = list.reduce((a,s)=>a+s.minutes,0);
+    const dayMap = {};
+    list.forEach(s=>{ dayMap[s.date] = (dayMap[s.date]||0) + s.minutes; });
+    const studyDays = Object.keys(dayMap).length;
+
+    // weekday vs weekend totals
+    let weekdayMin = 0, weekendMin = 0;
+    Object.keys(dayMap).forEach(ds=>{
+      const dow = new Date(ds+'T00:00:00').getDay();
+      if(dow===0 || dow===6) weekendMin += dayMap[ds];
+      else weekdayMin += dayMap[ds];
+    });
+
+    // best day
+    let bestDate = null, bestMin = 0;
+    Object.keys(dayMap).forEach(ds=>{
+      if(dayMap[ds] > bestMin){ bestMin = dayMap[ds]; bestDate = ds; }
+    });
+
+    // longest gap (consecutive days with zero minutes) within the 7-day window
+    let longestGap = 0, curGap = 0;
+    for(let i=0;i<7;i++){
+      const d = new Date(startDate); d.setDate(d.getDate()+i);
+      const ds = todayISO(d);
+      if(dayMap[ds]){ curGap = 0; } else { curGap += 1; longestGap = Math.max(longestGap, curGap); }
+    }
+
+    return { totalMin, studyDays, weekdayMin, weekendMin, bestDate, bestMin, longestGap, dayMap };
+  }
+
+  function renderReview(){
+    const thisStart = dateNDaysAgo(6); // includes today, 7-day window
+    const thisEnd = new Date(); thisEnd.setHours(23,59,59,999);
+    const thisEndExclusive = new Date(thisEnd); thisEndExclusive.setDate(thisEndExclusive.getDate()+1); thisEndExclusive.setHours(0,0,0,0);
+
+    const prevStart = dateNDaysAgo(13);
+    const prevEndExclusive = dateNDaysAgo(6); // exclusive end = start of this window
+
+    const thisWk = windowStats(thisStart, thisEndExclusive);
+    const prevWk = windowStats(prevStart, prevEndExclusive);
+
+    const good = [];
+    const bad = [];
+
+    // total time comparison
+    if(thisWk.totalMin > prevWk.totalMin){
+      const diff = thisWk.totalMin - prevWk.totalMin;
+      good.push('先週より学習時間が'+fmtMinutes(diff)+'増えました（合計'+fmtMinutes(thisWk.totalMin)+'）。');
+    } else if(thisWk.totalMin < prevWk.totalMin){
+      const diff = prevWk.totalMin - thisWk.totalMin;
+      bad.push('前の週に比べて学習時間が'+fmtMinutes(diff)+'減りました。');
+    }
+
+    // study days
+    if(thisWk.studyDays === 7){
+      good.push('7日間、毎日欠かさず学習できました。');
+    } else if(thisWk.studyDays > prevWk.studyDays){
+      good.push('学習した日数が前の週より'+(thisWk.studyDays-prevWk.studyDays)+'日増えました。');
+    }
+    if(thisWk.studyDays < 7){
+      bad.push('学習できなかった日が'+(7-thisWk.studyDays)+'日ありました。');
+    }
+    if(thisWk.studyDays < prevWk.studyDays){
+      bad.push('学習した日数が前の週より'+(prevWk.studyDays-thisWk.studyDays)+'日減りました。');
+    }
+
+    // best day
+    if(thisWk.bestDate && thisWk.bestMin >= 90){
+      const d = new Date(thisWk.bestDate+'T00:00:00');
+      good.push(weekdayJa(d)+'曜日に'+fmtMinutes(thisWk.bestMin)+'とよく集中できました。');
+    }
+
+    // gap
+    if(thisWk.longestGap >= 2){
+      bad.push(thisWk.longestGap+'日間、学習が空いた期間がありました。');
+    }
+
+    // weekend vs weekday balance
+    if(thisWk.weekdayMin > 0 && thisWk.weekendMin < thisWk.weekdayMin/5){
+      bad.push('週末の学習時間が平日に比べて少なめでした。');
+    } else if(thisWk.weekendMin > 0 && thisWk.weekdayMin > 0){
+      good.push('平日・週末ともにバランスよく学習できました。');
+    }
+
+    if(thisWk.totalMin === 0){
+      bad.length = 0;
+      bad.push('直近7日間の記録がありません。まずは1回、記録をつけてみましょう。');
+    }
+
+    if(good.length === 0){
+      good.push('小さくても記録を続けている、その一歩が大切です。');
+    }
+    if(bad.length === 0){
+      bad.push('特に大きな課題はありません。この調子で続けましょう。');
+    }
+
+    $('goodList').innerHTML = good.slice(0,3).map(t=>'<li class="good">'+escapeHtml(t)+'</li>').join('');
+    $('badList').innerHTML = bad.slice(0,3).map(t=>'<li class="bad">'+escapeHtml(t)+'</li>').join('');
+  }
+
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- History ----------
+  function renderHistory(){
+    const list = [...sessions].sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,12);
+    const el = $('historyList');
+    if(list.length===0){
+      el.innerHTML = '<div class="hist-empty">まだ記録がありません。上のタイマーか手動記録で始めましょう。</div>';
+      return;
+    }
+    el.innerHTML = list.map(s=>{
+      const d = new Date(s.date+'T00:00:00');
+      const dateLabel = (d.getMonth()+1)+'/'+d.getDate()+'('+weekdayJa(d)+')';
+      return '<div class="hist-item">'+
+        '<div class="hist-date">'+dateLabel+'</div>'+
+        '<div class="hist-body"><span class="hist-min">'+fmtMinutes(s.minutes)+'</span>'+
+          (s.memo ? '<div class="hist-memo">'+escapeHtml(s.memo)+'</div>' : '') +
+        '</div>'+
+        '<button class="hist-del" data-id="'+s.id+'" title="削除">✕</button>'+
+      '</div>';
+    }).join('');
+    el.querySelectorAll('.hist-del').forEach(btn=>{
+      btn.addEventListener('click', ()=> deleteSession(btn.getAttribute('data-id')));
+    });
+  }
+
+  function renderHeaderDate(){
+    const now = new Date();
+    $('todayDate').textContent = now.getFullYear()+'年'+(now.getMonth()+1)+'月'+now.getDate()+'日 ('+weekdayJa(now)+') の記録帳';
+  }
+
+  function renderAll(){
+    renderHeaderDate();
+    renderTodayTotal();
+    renderStats();
+    renderReview();
+    renderHistory();
+  }
+
+  (async function init(){
+    sessions = await loadSessions();
+    renderAll();
+  })();
+})();
+</script>
