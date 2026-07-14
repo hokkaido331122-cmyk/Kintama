@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>バイト出勤簿</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12141D;
+    --panel: #1B1E2B;
+    --panel-2: #242838;
+    --line: #363B52;
+    --ink: #ECE7DA;
+    --ink-soft: #8B90AC;
+    --brass: #D8A94E;
+    --brass-soft: rgba(216,169,78,0.12);
+    --stamp: #C24A3D;
+    --stamp-soft: rgba(194,74,61,0.14);
+    --up: #4FA876;
+    --up-soft: rgba(79,168,118,0.13);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    padding:40px 16px 72px;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(216,169,78,0.08), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(194,74,61,0.06), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    min-height:100vh;
+  }
+  .sheet{
+    max-width:720px;
+    margin:0 auto;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:0 1px 0 rgba(216,169,78,0.08) inset, 0 24px 60px rgba(0,0,0,0.45);
+    overflow:hidden;
+    position:relative;
+  }
+  header.head{
+    padding:32px 32px 22px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(216,169,78,0.05), transparent);
+    position:relative;
+  }
+  header.head::after{
+    content:"";
+    position:absolute;
+    left:32px; right:32px; bottom:0;
+    height:1px;
+    background:linear-gradient(90deg, var(--brass), transparent 70%);
+    opacity:0.5;
+  }
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:0.28em;
+    color:var(--brass);
+    margin:0 0 8px;
+    font-weight:700;
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Shippori Mincho', serif;
+    font-size:30px;
+    font-weight:800;
+    margin:0;
+    letter-spacing:0.03em;
+    color:var(--ink);
+  }
+
+  .month-nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:20px 32px;
+    border-bottom:1px solid var(--line);
+    background:var(--panel-2);
+  }
+  .month-nav button{
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink);
+    font-family:inherit;
+    font-size:13px;
+    padding:8px 14px;
+    border-radius:20px;
+    cursor:pointer;
+    transition:border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .month-nav button:hover{border-color:var(--brass); color:var(--brass); background:var(--brass-soft);}
+  .month-nav button:disabled{opacity:0.3; cursor:default;}
+  .month-nav button:disabled:hover{background:transparent; color:var(--ink); border-color:var(--line);}
+  .month-label{
+    font-family:'Shippori Mincho', serif;
+    font-size:21px;
+    font-weight:700;
+    letter-spacing:0.04em;
+  }
+
+  .wage-row{
+    padding:20px 32px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .wage-row label{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    font-weight:500;
+    letter-spacing:0.04em;
+  }
+  .fixed-rates{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .fixed-rate{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:6px 8px 6px 14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .fixed-rate b{
+    color:var(--brass);
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    background:rgba(216,169,78,0.1);
+    border-radius:14px;
+    padding:4px 10px;
+    font-size:13px;
+  }
+
+  .presets{
+    padding:18px 32px;
+    border-bottom:1px solid var(--line);
+  }
+  .presets-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .presets-row label{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    font-weight:500;
+    margin-right:2px;
+  }
+  .preset-chip{
+    display:flex;
+    align-items:baseline;
+    gap:6px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:7px 14px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .preset-chip b{font-variant-numeric:tabular-nums; font-size:14px; color:var(--ink);}
+  .edit-link{
+    margin-left:auto;
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-family:inherit;
+    font-size:12px;
+    cursor:pointer;
+    padding:6px 4px;
+    transition:color .15s ease;
+  }
+  .edit-link:hover{color:var(--brass);}
+  .presets-edit{
+    display:flex;
+    align-items:flex-end;
+    gap:14px;
+    padding:16px 0 2px;
+    flex-wrap:wrap;
+  }
+  .presets-edit .field{display:flex; flex-direction:column; gap:5px;}
+  .presets-edit .field label{font-size:11px; color:var(--ink-soft);}
+  .presets-edit .field input{
+    font-family:inherit;
+    font-size:14px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    border-radius:6px;
+    padding:9px 11px;
+    color:var(--ink);
+    width:90px;
+  }
+  .presets-edit .field input:focus{outline:2px solid var(--brass); outline-offset:-1px;}
+  .save-link{
+    background:var(--brass);
+    color:#1B1405;
+    border:none;
+    border-radius:6px;
+    padding:10px 18px;
+    font-family:inherit;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .save-link:hover{filter:brightness(1.08);}
+
+  .calendar-wrap{
+    padding:26px 32px 8px;
+  }
+  .calendar-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .calendar-head h2{
+    font-size:12px;
+    letter-spacing:0.14em;
+    color:var(--ink-soft);
+    font-weight:500;
+    margin:0;
+    text-transform:uppercase;
+  }
+  .calendar{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:8px;
+  }
+  .cal-dow{
+    text-align:center;
+    font-size:12px;
+    color:var(--ink-soft);
+    padding-bottom:8px;
+    font-weight:600;
+    letter-spacing:0.03em;
+  }
+  .cal-dow.sun{color:var(--stamp);}
+  .cal-cell{
+    aspect-ratio:1/1;
+    min-height:68px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--panel-2);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    cursor:pointer;
+    position:relative;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .cal-cell:hover{border-color:var(--brass); transform:translateY(-1px);}
+  .cal-cell.blank{
+    visibility:hidden;
+    cursor:default;
+    pointer-events:none;
+  }
+  .cal-cell.today{box-shadow:0 0 0 1.5px var(--brass) inset;}
+  .cal-cell.has-entry{
+    background:linear-gradient(160deg, rgba(216,169,78,0.14), rgba(194,74,61,0.08));
+    border-color:rgba(216,169,78,0.4);
+  }
+  .cal-cell.selected{outline:2px solid var(--brass); outline-offset:2px;}
+  .cal-day-num{font-size:14px; color:var(--ink-soft); font-variant-numeric:tabular-nums;}
+  .cal-cell.has-entry .cal-day-num{color:var(--ink);}
+  .cal-hours{font-size:16px; font-weight:700; color:var(--brass); font-variant-numeric:tabular-nums;}
+  .cal-tag{
+    font-size:10px;
+    color:var(--ink-soft);
+    letter-spacing:0.02em;
+  }
+
+  .day-editor{
+    margin:18px 32px 0;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--panel-2);
+    overflow:hidden;
+  }
+  .day-editor-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 18px;
+    border-bottom:1px solid var(--line);
+  }
+  .day-editor-head span{font-weight:700; font-size:15px; color:var(--ink);}
+  .day-editor-body{padding:16px 18px 20px;}
+  .editor-btn-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .editor-btn{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:11px 16px;
+    font-family:inherit;
+    font-size:13px;
+    color:var(--ink);
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:3px;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .editor-btn:hover{border-color:var(--brass); background:var(--brass-soft);}
+  .editor-btn .lbl{font-size:11px; color:var(--ink-soft);}
+  .editor-btn .val{font-weight:700; font-variant-numeric:tabular-nums; color:var(--brass); font-size:15px;}
+  .manual-form{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+  }
+  .manual-form .field{display:flex; flex-direction:column; gap:5px;}
+  .manual-form .field label{font-size:11px; color:var(--ink-soft);}
+  .manual-form .field input{
+    font-family:inherit;
+    font-size:14px;
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:6px;
+    padding:9px 11px;
+    color:var(--ink);
+  }
+  .manual-form .field input:focus{outline:2px solid var(--brass); outline-offset:-1px;}
+  .manual-form .hours-f input{width:80px; text-align:right;}
+  .manual-form .note-f{flex:1; min-width:110px;}
+  .manual-form .note-f input{width:100%;}
+  .manual-form .add-btn{
+    background:var(--brass);
+    color:#1B1405;
+    border:none;
+    border-radius:6px;
+    padding:10px 18px;
+    font-family:inherit;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .manual-form .add-btn:hover{filter:brightness(1.08);}
+
+  .entry-summary{font-size:14px; line-height:2; color:var(--ink);}
+  .entry-summary b{font-variant-numeric:tabular-nums; color:var(--brass);}
+  .entry-summary .break-tag{color:var(--stamp); font-size:11.5px;}
+  .delete-btn{
+    margin-top:12px;
+    background:none;
+    border:1px solid rgba(194,74,61,0.45);
+    color:var(--stamp);
+    border-radius:6px;
+    padding:8px 16px;
+    font-family:inherit;
+    font-size:12.5px;
+    cursor:pointer;
+  }
+  .delete-btn:hover{background:var(--stamp-soft);}
+
+  .rule-hint{
+    margin:0;
+    padding:12px 32px 4px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+
+  .totals{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:30px 32px 34px;
+    background:linear-gradient(180deg, transparent, rgba(216,169,78,0.03));
+    gap:20px;
+  }
+  .totals-text .row1{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  .totals-text .row1 b{color:var(--ink); font-weight:700; font-variant-numeric:tabular-nums;}
+  .compare-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    margin-top:8px;
+    font-size:12px;
+    font-weight:700;
+    padding:5px 11px;
+    border-radius:20px;
+    font-variant-numeric:tabular-nums;
+  }
+  .compare-badge.up{color:var(--up); background:var(--up-soft);}
+  .compare-badge.down{color:var(--stamp); background:var(--stamp-soft);}
+  .compare-badge.flat{color:var(--ink-soft); background:rgba(255,255,255,0.04);}
+
+  .dial-wrap{
+    position:relative;
+    width:150px;
+    height:150px;
+    flex-shrink:0;
+  }
+  .dial-ring{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:conic-gradient(var(--brass) 0deg, var(--brass) var(--dial-deg,270deg), rgba(255,255,255,0.06) var(--dial-deg,270deg));
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+            mask:radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+  }
+  .dial-face{
+    position:absolute;
+    inset:10px;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #262A3B, #171A26 70%);
+    border:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    color:var(--ink);
+    text-align:center;
+    box-shadow:inset 0 2px 10px rgba(0,0,0,0.4);
+  }
+  .dial-face .yen-label{
+    font-size:10px;
+    letter-spacing:0.14em;
+    font-weight:700;
+    margin-bottom:4px;
+    color:var(--brass);
+    text-transform:uppercase;
+  }
+  .dial-face .yen-amount{
+    font-family:'Shippori Mincho', serif;
+    font-size:21px;
+    font-weight:800;
+    line-height:1.15;
+    color:var(--ink);
+  }
+  .dial-face .yen-amount small{font-size:12px; color:var(--ink-soft);}
+
+  @media (max-width:480px){
+    header.head, .month-nav, .wage-row, .calendar-wrap, .totals, .rule-hint, .presets{padding-left:18px; padding-right:18px;}
+    .day-editor{margin-left:18px; margin-right:18px;}
+    .totals{flex-direction:column; align-items:flex-start;}
+    .dial-wrap{align-self:center;}
+    .cal-cell{min-height:52px;}
+    .cal-hours{font-size:13px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <header class="head">
+    <p class="eyebrow">Time Ledger</p>
+    <h1>バイト出勤簿</h1>
+  </header>
+
+  <div class="month-nav">
+    <button id="prevBtn" aria-label="前の月">← 前の月</button>
+    <div class="month-label" id="monthLabel">2026年7月</div>
+    <button id="nextBtn" aria-label="次の月">次の月 →</button>
+  </div>
+
+  <div class="wage-row">
+    <label>時給・交通費（固定）</label>
+    <div class="fixed-rates">
+      <span class="fixed-rate">時給<b>¥1,300</b></span>
+      <span class="fixed-rate">交通費（往復）<b>¥460</b></span>
+    </div>
+  </div>
+
+  <div class="presets">
+    <div class="presets-row" id="presetsRow">
+      <label>シフト初期値</label>
+      <div class="preset-chip">平日 <b id="weekdayHoursLabel">5.5h</b></div>
+      <div class="preset-chip">休日 <b id="holidayHoursLabel">7.5h</b></div>
+      <button type="button" class="edit-link" id="editPresetsBtn">✎ 編集</button>
+    </div>
+    <div class="presets-edit" id="presetsEdit" style="display:none;">
+      <div class="field">
+        <label for="weekdayHoursInput">平日シフト(h)</label>
+        <input type="number" id="weekdayHoursInput" min="0" step="0.25">
+      </div>
+      <div class="field">
+        <label for="holidayHoursInput">休日シフト(h)</label>
+        <input type="number" id="holidayHoursInput" min="0" step="0.25">
+      </div>
+      <button type="button" class="save-link" id="savePresetsBtn">保存</button>
+    </div>
+  </div>
+
+  <div class="calendar-wrap">
+    <div class="calendar-head">
+      <h2>勤務カレンダー</h2>
+    </div>
+    <div class="calendar" id="calendar"></div>
+  </div>
+  <p class="rule-hint">日付をタップしてシフトを記録・確認できます。6時間以上のシフトは休憩45分を自動で差し引きます。</p>
+
+  <div class="day-editor" id="dayEditor" style="display:none;">
+    <div class="day-editor-head">
+      <span id="dayEditorDate"></span>
+      <button type="button" class="edit-link" id="dayEditorClose">✕ 閉じる</button>
+    </div>
+    <div class="day-editor-body" id="dayEditorBody"></div>
+  </div>
+
+  <div class="totals">
+    <div class="totals-text">
+      <div class="row1">合計勤務時間　<b id="totalHours">0</b> 時間</div>
+      <div class="row1">給与（時給分）　<b id="wagePayDisplay">¥0</b></div>
+      <div class="row1">交通費合計　<b id="farePayDisplay">¥0</b></div>
+      <div class="compare-badge flat" id="compareBadge" style="display:none;"></div>
+    </div>
+    <div class="dial-wrap">
+      <div class="dial-ring" id="dialRing"></div>
+      <div class="dial-face">
+        <div class="yen-label">今月の受取合計</div>
+        <div class="yen-amount"><small>¥</small><span id="stampAmount">0</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const monthLabelEl = $('monthLabel');
+  const totalHoursEl = $('totalHours');
+  const stampAmountEl = $('stampAmount');
+  const wagePayDisplayEl = $('wagePayDisplay');
+  const farePayDisplayEl = $('farePayDisplay');
+  const compareBadge = $('compareBadge');
+  const calendarEl = $('calendar');
+  const dayEditor = $('dayEditor');
+  const dayEditorDate = $('dayEditorDate');
+  const dayEditorBody = $('dayEditorBody');
+  const dialRing = $('dialRing');
+
+  const FIXED_WAGE = 1300;
+  const FIXED_FARE = 460;
+  const BREAK_THRESHOLD_HOURS = 6;
+  const BREAK_DEDUCT_HOURS = 0.75; // 45分
+  const TARGET_HOURS_FOR_DIAL = 160; // full-ring reference point (typical monthly hours)
+
+  const today = new Date();
+  let viewYear = today.getFullYear();
+  let viewMonth = today.getMonth(); // 0-indexed
+  let selectedDate = null;
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function keyFor(y,m){ return `month:${y}-${pad(m+1)}`; }
+  function currentKey(){ return keyFor(viewYear, viewMonth); }
+
+  let state = { entries: [] };
+
+  async function loadMonth(y, m){
+    try{
+      const res = await window.storage.get(keyFor(y,m), false);
+      if(res && res.value) return JSON.parse(res.value);
+    }catch(e){ /* not found */ }
+    return null;
+  }
+
+  async function saveMonth(){
+    try{
+      await window.storage.set(currentKey(), JSON.stringify(state), false);
+    }catch(e){ console.error('save failed', e); }
+  }
+
+  function fmtYen(n){
+    return '¥' + Math.round(n).toLocaleString('ja-JP');
+  }
+
+  function monthTotal(entries){
+    const totalHours = entries.reduce((s,e)=> s + Number(e.hours||0), 0);
+    const totalFare = entries.reduce((s,e)=> s + Number(e.fare||0), 0);
+    return totalHours * FIXED_WAGE + totalFare;
+  }
+
+  const weekdays = ['日','月','火','水','木','金','土'];
+
+  function buildCalendarDom(){
+    calendarEl.innerHTML = '';
+    for(let i=0;i<7;i++){
+      const dow = document.createElement('div');
+      dow.className = 'cal-dow' + (i===0 ? ' sun' : '');
+      dow.textContent = weekdays[i];
+      calendarEl.appendChild(dow);
+    }
+    const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+
+    for(let i=0;i<firstDow;i++){
+      const blank = document.createElement('div');
+      blank.className = 'cal-cell blank';
+      calendarEl.appendChild(blank);
+    }
+    for(let d=1; d<=daysInMonth; d++){
+      const dateStr = `${viewYear}-${pad(viewMonth+1)}-${pad(d)}`;
+      const entry = state.entries.find(e=> e.date === dateStr);
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell';
+      const isToday = (viewYear===today.getFullYear() && viewMonth===today.getMonth() && d===today.getDate());
+      if(isToday) cell.classList.add('today');
+      if(entry) cell.classList.add('has-entry');
+      if(selectedDate === dateStr) cell.classList.add('selected');
+      cell.innerHTML = `
+        <span class="cal-day-num">${d}</span>
+        ${entry ? `<span class="cal-hours">${entry.hours}h</span><span class="cal-tag">${(entry.tag||'').replace('シフト','')}</span>` : ''}
+      `;
+      cell.addEventListener('click', ()=> openDayEditor(dateStr));
+      calendarEl.appendChild(cell);
+    }
+  }
+
+  function openDayEditor(dateStr){
+    selectedDate = dateStr;
+    dayEditor.style.display = 'block';
+    const d = new Date(dateStr + 'T00:00:00');
+    dayEditorDate.textContent = `${d.getMonth()+1}月${d.getDate()}日(${weekdays[d.getDay()]})`;
+    renderDayEditorBody();
+    buildCalendarDom();
+    dayEditor.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+
+  function closeDayEditor(){
+    selectedDate = null;
+    dayEditor.style.display = 'none';
+    buildCalendarDom();
+  }
+
+  function renderDayEditorBody(){
+    const entry = state.entries.find(e=> e.date === selectedDate);
+    if(entry){
+      dayEditorBody.innerHTML = `
+        <div class="entry-summary">
+          勤務時間　<b>${entry.hours}h</b> ${entry.breakApplied ? '<span class="break-tag">（休憩45分差引済）</span>' : ''}<br>
+          交通費　<b>${fmtYen(entry.fare||0)}</b><br>
+          区分　<b>${entry.tag || '手入力'}</b>${entry.note ? ' ・ ' + escapeHtml(entry.note) : ''}
+        </div>
+        <button type="button" class="delete-btn" id="deleteEntryBtn">この記録を削除</button>
+      `;
+      $('deleteEntryBtn').addEventListener('click', ()=>{
+        state.entries = state.entries.filter(e=> e.date !== selectedDate);
+        saveMonth();
+        renderDayEditorBody();
+        buildCalendarDom();
+        renderTotals();
+      });
+    }else{
+      dayEditorBody.innerHTML = `
+        <div class="editor-btn-row">
+          <button type="button" class="editor-btn" id="pickWeekday">
+            <span class="lbl">平日シフト</span>
+            <span class="val">${presets.weekday}h</span>
+          </button>
+          <button type="button" class="editor-btn" id="pickHoliday">
+            <span class="lbl">休日シフト</span>
+            <span class="val">${presets.holiday}h</span>
+          </button>
+        </div>
+        <div class="manual-form">
+          <div class="field hours-f">
+            <label for="manualHours">手入力(h)</label>
+            <input type="number" id="manualHours" min="0" step="0.25" placeholder="5.5">
+          </div>
+          <div class="field note-f">
+            <label for="manualNote">メモ（任意）</label>
+            <input type="text" id="manualNote" placeholder="ホール、レジ など">
+          </div>
+          <button type="button" class="add-btn" id="manualAddBtn">＋ 記録する</button>
+        </div>
+      `;
+      $('pickWeekday').addEventListener('click', ()=> commitEntry(presets.weekday, '平日シフト'));
+      $('pickHoliday').addEventListener('click', ()=> commitEntry(presets.holiday, '休日シフト'));
+      $('manualAddBtn').addEventListener('click', ()=>{
+        const rawHours = Number($('manualHours').value);
+        const note = $('manualNote').value.trim();
+        if(!rawHours || rawHours <= 0){
+          $('manualHours').focus();
+          return;
+        }
+        commitEntry(rawHours, note, '手入力');
+      });
+    }
+  }
+
+  function commitEntry(rawHours, tag, tagOverride){
+    const breakApplied = rawHours >= BREAK_THRESHOLD_HOURS;
+    const hours = breakApplied
+      ? Math.max(0, Math.round((rawHours - BREAK_DEDUCT_HOURS) * 100) / 100)
+      : rawHours;
+    const isManual = tagOverride === '手入力';
+    state.entries.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      date: selectedDate,
+      hours,
+      breakApplied,
+      fare: FIXED_FARE,
+      tag: isManual ? '手入力' : tag,
+      note: isManual ? tag : ''
+    });
+    saveMonth();
+    renderDayEditorBody();
+    buildCalendarDom();
+    renderTotals();
+  }
+
+  function escapeHtml(s){
+    const div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+  }
+
+  function renderTotals(){
+    const totalHours = state.entries.reduce((s,e)=> s + Number(e.hours||0), 0);
+    const totalFare = state.entries.reduce((s,e)=> s + Number(e.fare||0), 0);
+    const wagePay = totalHours * FIXED_WAGE;
+    const grandTotal = wagePay + totalFare;
+    totalHoursEl.textContent = totalHours.toLocaleString('ja-JP', {maximumFractionDigits:2});
+    wagePayDisplayEl.textContent = fmtYen(wagePay);
+    farePayDisplayEl.textContent = fmtYen(totalFare);
+    stampAmountEl.textContent = Math.round(grandTotal).toLocaleString('ja-JP');
+
+    const ratio = Math.max(0, Math.min(1, totalHours / TARGET_HOURS_FOR_DIAL));
+    dialRing.style.setProperty('--dial-deg', `${ratio * 360}deg`);
+
+    updateCompareBadge(grandTotal);
+  }
+
+  async function updateCompareBadge(currentTotal){
+    let m = viewMonth - 1, y = viewYear;
+    if(m < 0){ m = 11; y -= 1; }
+    const data = await loadMonth(y, m);
+    if(!data || !Array.isArray(data.entries) || data.entries.length === 0){
+      compareBadge.style.display = 'none';
+      return;
+    }
+    const prevTotal = monthTotal(data.entries);
+    const diff = Math.round(currentTotal - prevTotal);
+    compareBadge.style.display = 'inline-flex';
+    compareBadge.className = 'compare-badge ' + (diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat');
+    const sign = diff > 0 ? '+' : diff < 0 ? '−' : '±';
+    compareBadge.textContent = `前月比 ${sign}${fmtYen(Math.abs(diff))}`;
+  }
+
+  function nextBtnState(){
+    const isAtCurrent = (viewYear === today.getFullYear() && viewMonth === today.getMonth());
+    $('nextBtn').disabled = isAtCurrent;
+  }
+
+  function render(){
+    monthLabelEl.textContent = `${viewYear}年${viewMonth+1}月`;
+    buildCalendarDom();
+    renderTotals();
+    nextBtnState();
+  }
+
+  async function switchMonth(y, m){
+    viewYear = y; viewMonth = m;
+    selectedDate = null;
+    dayEditor.style.display = 'none';
+    const data = await loadMonth(y, m);
+    state = { entries: (data && Array.isArray(data.entries)) ? data.entries : [] };
+    render();
+  }
+
+  $('prevBtn').addEventListener('click', ()=>{
+    let m = viewMonth - 1, y = viewYear;
+    if(m < 0){ m = 11; y -= 1; }
+    switchMonth(y, m);
+  });
+  $('nextBtn').addEventListener('click', ()=>{
+    if($('nextBtn').disabled) return;
+    let m = viewMonth + 1, y = viewYear;
+    if(m > 11){ m = 0; y += 1; }
+    switchMonth(y, m);
+  });
+  $('dayEditorClose').addEventListener('click', closeDayEditor);
+
+  // --- Shift presets (平日シフト / 休日シフト defaults) ---
+  const DEFAULT_PRESETS = { weekday: 5.5, holiday: 7.5 };
+  let presets = { ...DEFAULT_PRESETS };
+  const weekdayHoursLabel = $('weekdayHoursLabel');
+  const holidayHoursLabel = $('holidayHoursLabel');
+  const weekdayHoursInput = $('weekdayHoursInput');
+  const holidayHoursInput = $('holidayHoursInput');
+  const presetsEdit = $('presetsEdit');
+
+  function renderPresets(){
+    weekdayHoursLabel.textContent = `${presets.weekday}h`;
+    holidayHoursLabel.textContent = `${presets.holiday}h`;
+    weekdayHoursInput.value = presets.weekday;
+    holidayHoursInput.value = presets.holiday;
+  }
+
+  async function loadPresets(){
+    try{
+      const res = await window.storage.get('settings:shiftPresets', false);
+      if(res && res.value){
+        const parsed = JSON.parse(res.value);
+        presets = {
+          weekday: Number(parsed.weekday) || DEFAULT_PRESETS.weekday,
+          holiday: Number(parsed.holiday) || DEFAULT_PRESETS.holiday
+        };
+      }
+    }catch(e){ /* no saved presets yet, use defaults */ }
+    renderPresets();
+  }
+
+  async function savePresets(){
+    try{
+      await window.storage.set('settings:shiftPresets', JSON.stringify(presets), false);
+    }catch(e){ console.error('preset save failed', e); }
+  }
+
+  $('editPresetsBtn').addEventListener('click', ()=>{
+    const showing = presetsEdit.style.display !== 'none';
+    presetsEdit.style.display = showing ? 'none' : 'flex';
+  });
+
+  $('savePresetsBtn').addEventListener('click', ()=>{
+    const w = Number(weekdayHoursInput.value);
+    const h = Number(holidayHoursInput.value);
+    presets = {
+      weekday: (!isNaN(w) && w > 0) ? w : DEFAULT_PRESETS.weekday,
+      holiday: (!isNaN(h) && h > 0) ? h : DEFAULT_PRESETS.holiday
+    };
+    savePresets();
+    renderPresets();
+    presetsEdit.style.display = 'none';
+    if(selectedDate && !state.entries.find(e=> e.date===selectedDate)){
+      renderDayEditorBody();
+    }
+  });
+
+  (async function init(){
+    await loadPresets();
+    await switchMonth(viewYear, viewMonth);
+  })();
+})();
+</script>
+
+</body>
+</html>
